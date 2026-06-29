@@ -100,7 +100,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=not arguments.headed, channel="chrome", args=["--disable-http2", "--disable-blink-features=AutomationControlled"])
         context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0",
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
             viewport={"width": 1920, "height": 1031},
             locale="id-ID",
             timezone_id="Asia/Jakarta"
