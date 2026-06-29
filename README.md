@@ -1,5 +1,5 @@
 # Tokopedia Price Scraper
-A command-line tool made using Python that scrapes product listings from Tokopedia, filters out price outliers using [IQR](https://en.wikipedia.org/wiki/Interquartile_range), and exports a summary to CSV. This Project is useful for quick market price research across multiple product keywords.
+A command-line tool made using Python that scrapes product listings from Tokopedia, filters out price outliers using [IQR](https://en.wikipedia.org/wiki/Interquartile_range), and exports a summary to CSV. This Project is useful for quick market price research across multiple product keywords and for tracking price trends over time.
 
 ## Features
 
@@ -31,26 +31,24 @@ python tokopedia_scraper.py <keywords_file> [options]
 | `--headed` | Run browser with GUI visible (useful for debugging) |
 | `--output`, `-o` | Directory path to save the output CSV file |
 
-
 ### Examples
-
 
 Basic search:
 ```bash
-python main.py AM4CustomPC.txt
+python tokopedia_scraper.py AM4CustomPC.txt
 ```
  
 With blocklist and CSV export:
 ```bash
-python main.py AM4CustomPC.txt --block-keywords blockedKeywordsPC.txt -o ./results
+python tokopedia_scraper.py AM4CustomPC.txt --block-keywords blockedKeywordsPC.txt -o ./results
 ```
  
 With visible browser:
 ```bash
-python main.py AM4CustomPC.txt --block-keywords blockedKeywordsPC.txt --headed -o ./results
+python tokopedia_scraper.py AM4CustomPC.txt --block-keywords blockedKeywordsPC.txt --headed -o ./results
 ```
  
-## Input Files
+## Example Input File
  
 **`AM4CustomPC.txt`** - one search keyword per line:
 ```
@@ -74,7 +72,7 @@ Build
 
 > Blocked keyword matching is boundary-sensitive, meaning 'PC' won't match 'PCIe'.
 
-## Output
+## Example Output
 Printed to terminal per keyword, e.g.:
 ```
 Searching for mechanical keyboard
@@ -119,11 +117,9 @@ This tool is intended for personal and educational use only. Please use responsi
 
 Please refer to the official [Tokopedia Terms and Conditions](https://www.tokopedia.com/terms?lang=en) for more information.
 
-
 ### Notes
 
 - The scraper uses Playwright with a Chromium/Chrome channel.
 - HTTP/2 is disabled and automation signals are suppressed via browser launch flags.
 - A short delay (`750ms`) is added between keyword searches to be gentle on the server.
 - Results for a keyword are silently skipped in the CSV if all prices are removed by IQR filtering.
- 
