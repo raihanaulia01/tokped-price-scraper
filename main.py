@@ -61,13 +61,17 @@ def main():
             current_search_url = f"{base_url}/search?q={convert_to_search_query(keyword)}"
             print(f"Searching for {keyword}")
             page.goto(current_search_url)
+            
+            try:
+                page.locator("div[data-ssr=\"resultHeaderSRPSSR\"]") # wait until results are ready
+                print(f"   Page ready.")
 
-            page.locator("div[data-ssr=\"resultHeaderSRPSSR\"]") # wait until results are ready
-            print(f"   Page ready.")
-
-            page.hover('div[data-testid="divSRPContentProducts"]')
-            while page.locator('div[data-testid="divSRPContentProducts"] div.IOLazyloading').count() > 3:
-                page.mouse.wheel(0, 500)
+                page.hover('div[data-testid="divSRPContentProducts"]')
+                while page.locator('div[data-testid="divSRPContentProducts"] div.IOLazyloading').count() > 3:
+                    page.mouse.wheel(0, 500)
+            except TimeoutError:
+                print("Timed out. Retrying...")
+                page.goto(current_search_url)
 
             listing_cards = page.locator('div[data-testid="divSRPContentProducts"] a')
             listing_cards_count = listing_cards.count()
