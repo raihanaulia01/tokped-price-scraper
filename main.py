@@ -156,8 +156,8 @@ def main():
                 cleaned_prices, outlier_count = filter_prices_by_iqr(prices)
 
                 if cleaned_prices: 
-                    cleaned_median = statistics.median(cleaned_prices)
-                    cleaned_mean = statistics.mean(cleaned_prices)
+                    cleaned_mean = round(statistics.mean(cleaned_prices))
+                    cleaned_median = round(statistics.median(cleaned_prices))
                     print(f"   Outliers Count: {outlier_count}")
                     print(f"   Cleaned mean  : Rp{cleaned_mean:,}")
                     print(f"   Cleaned median: Rp{cleaned_median:,}")
