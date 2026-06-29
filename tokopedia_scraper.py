@@ -174,7 +174,7 @@ def main():
             else:
                 print("   No valid listings retained for calculation.")
             print("")
-            page.wait_for_timeout(500)
+            page.wait_for_timeout(750)
 
         browser.close()
 
