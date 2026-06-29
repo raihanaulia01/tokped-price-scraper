@@ -1,3 +1,4 @@
+import string
 import statistics
 import argparse
 from playwright.sync_api import expect, sync_playwright
@@ -26,7 +27,7 @@ if arguments.block_keywords:
     print("Blocked Keywords: ")
     with open(arguments.block_keywords) as blocked_keyword_file:
         for keyword in blocked_keyword_file:
-            keyword = keyword.strip()
+            keyword = keyword.strip().lower()
             blocked_keywords.append(keyword)
             print(keyword, end=", ")
     print("\n")
@@ -37,6 +38,17 @@ def convert_to_search_query(text: str) -> str:
 def format_price(price_txt:str) -> int:
     price_txt_cleaned = price_txt.removeprefix('Rp').replace('.', '')
     return int(price_txt_cleaned)
+
+def in_blocked_keywords(title: str) -> bool:
+    title = title.lower()
+    for punct in string.punctuation:
+        title = title.replace(punct, " ")
+        
+    title_words = set(title.split())
+    for blocked in blocked_keywords:
+        if blocked in title_words:
+            return True
+    return False
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=False)
@@ -68,9 +80,10 @@ with sync_playwright() as p:
             
             # print(title, price, store, location, "\n")
             if not (title and price): continue
-            if title in blocked_keywords:
-                print(f"   Skipping listing {title.strip}")
+            if in_blocked_keywords(title):
+                print(f"   Skipping listing \"{title.strip()}\"")
                 continue
+
             scraped_data[keyword].append({
                 "title": title,
                 "price": price,
