@@ -98,26 +98,32 @@ def main():
         print("\n")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=not arguments.headed)
-        page = browser.new_page()
-        page.set_extra_http_headers({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        browser = p.chromium.launch(headless=not arguments.headed, args=["--disable-http2", "--disable-blink-features=AutomationControlled"])
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0",
+            viewport={"width": 1920, "height": 1031},
+            locale="id-ID",
+            timezone_id="Asia/Jakarta"
+        )
+        page = context.new_page()
         base_url = "https://www.tokopedia.com"
         
         for keyword in search_keywords:
             current_search_url = f"{base_url}/search?q={convert_to_search_query(keyword)}"
             print(f"Searching for {keyword}")
-            page.goto(current_search_url)
 
             try:
+                page.goto(current_search_url, wait_until="domcontentloaded")
                 page.locator("div[data-ssr=\"resultHeaderSRPSSR\"]") # wait until results are ready
                 print(f"   Page ready.")
 
                 page.hover('div[data-testid="divSRPContentProducts"]')
                 while page.locator('div[data-testid="divSRPContentProducts"] div.IOLazyloading').count() > 3:
                     page.mouse.wheel(0, 500)
-            except TimeoutError:
-                print("Timed out. Retrying...")
-                page.goto(current_search_url)
+            except Exception as e:
+                print(f"   Request failed for {keyword}: {e}")
+                page.wait_for_timeout(2000)
+                continue
 
             listing_cards = page.locator('div[data-testid="divSRPContentProducts"] a')
             listing_cards_count = listing_cards.count()
