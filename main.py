@@ -65,9 +65,11 @@ def main():
             page.locator("div[data-ssr=\"resultHeaderSRPSSR\"]") # wait until results are ready
             print(f"   Page ready.")
 
-            listing_cards = page.locator('div[data-testid="divSRPContentProducts"] a')
             page.hover('div[data-testid="divSRPContentProducts"]')
-            page.mouse.wheel(0, 500)
+            while page.locator('div[data-testid="divSRPContentProducts"] div.IOLazyloading').count() > 3:
+                page.mouse.wheel(0, 500)
+
+            listing_cards = page.locator('div[data-testid="divSRPContentProducts"] a')
             listing_cards_count = listing_cards.count()
             print(f"   Found {listing_cards_count} listings.")
             for i in range(listing_cards_count):
@@ -99,6 +101,7 @@ def main():
             else:
                 print("   No valid listings retained for median calculation.")
             print("")
+            page.wait_for_timeout(500)
 
         browser.close()
 
