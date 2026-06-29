@@ -1,5 +1,8 @@
 import string
 import statistics
+import os
+from datetime import datetime
+import csv
 import argparse
 from playwright.sync_api import sync_playwright
 
@@ -21,16 +24,58 @@ def in_blocked_keywords(title: str, blocked_keywords: list) -> bool:
             return True
     return False
 
+def filter_prices_by_iqr(prices: list[int]) -> tuple:
+    if len(prices) < 4:
+        return prices, 0
+    
+    q1, _, q3 = statistics.quantiles(prices, n=4)
+    iqr = q3-q1
+
+    lower_bound = q1 - (1.5*iqr)
+    upper_bound = q3 + (1.5*iqr)
+
+    cleaned_prices = [p for p in prices if lower_bound <= p <= upper_bound]
+    return cleaned_prices, len(prices) - len(cleaned_prices)
+
+def export_to_csv(target_dir: str, csv_filename: str, results: list) -> None:
+    HEADER_MAPPING = {
+        "keyword": "Keyword",
+        "total_found": "Total Found",
+        "outliers_count": "Outliers Removed",
+        "cleaned_count": "Cleaned Count",
+        "cleaned_median": "Cleaned Median",
+        "cleaned_mean": "Cleaned Average"
+    }
+    headers = list(HEADER_MAPPING.values())
+
+    if not os.path.exists(target_dir):
+        os.makedirs(target_dir, exist_ok=True)
+
+    csv_path = os.path.join(target_dir, csv_filename)
+    try:
+        with open(csv_path, mode='w', newline='', encoding='utf-8') as csv_file:
+            writer = csv.DictWriter(csv_file, fieldnames=headers)
+            writer.writeheader()
+            translated_results = [
+                {HEADER_MAPPING[key]: value for key, value in row.items() if key in HEADER_MAPPING}
+                for row in results
+            ]
+            writer.writerows(translated_results)
+        print(f"\nSummary data written to: {csv_path}")
+    except Exception as e:
+        print(f"\nFailed to write CSV file: {e}")
+
 def main():
     parser = argparse.ArgumentParser(description="Tokopedia marketplace scraper using Playwright.")
 
     parser.add_argument("input", type=str, help="Path to the text file containing keywords.")
     parser.add_argument("--block-keywords", type=str, help="Path to a text file containing blocked keywords.")
-    parser.add_argument("--output", type=str, help="Path (not file) for exporting the scraped data.")
+    parser.add_argument("--output", "-o", type=str, help="Path (not file) for exporting the scraped data.")
     arguments = parser.parse_args()
 
     search_keywords = []
     scraped_data = {}
+    results = []
 
     print("Search Keywords: ")
     with open(arguments.input) as input_file:
@@ -61,7 +106,7 @@ def main():
             current_search_url = f"{base_url}/search?q={convert_to_search_query(keyword)}"
             print(f"Searching for {keyword}")
             page.goto(current_search_url)
-            
+
             try:
                 page.locator("div[data-ssr=\"resultHeaderSRPSSR\"]") # wait until results are ready
                 print(f"   Page ready.")
@@ -98,16 +143,40 @@ def main():
                     "location": location
                 })
 
+            # clean using iqr
             if scraped_data[keyword]:
                 prices = [format_price(item["price"]) for item in scraped_data[keyword]]
-                median = statistics.median(prices)
-                print(f"   Price median: Rp{median:,}")
+                cleaned_prices, outlier_count = filter_prices_by_iqr(prices)
+
+                if cleaned_prices: 
+                    cleaned_median = statistics.median(cleaned_prices)
+                    cleaned_mean = statistics.mean(cleaned_prices)
+                    print(f"   Outliers Count: {outlier_count}")
+                    print(f"   Cleaned mean  : Rp{cleaned_mean:,}")
+                    print(f"   Cleaned median: Rp{cleaned_median:,}")
+                    results.append({
+                        "keyword": keyword,
+                        "total_found": len(prices),
+                        "outliers_count": outlier_count,
+                        "cleaned_count": len(cleaned_prices),
+                        "cleaned_median": cleaned_median,
+                        "cleaned_mean": cleaned_mean
+                    })
+                else:
+                    print(f"   Error: IQR Filtering cleared all data points.")
             else:
-                print("   No valid listings retained for median calculation.")
+                print("   No valid listings retained for calculation.")
             print("")
             page.wait_for_timeout(500)
 
         browser.close()
+
+    # export csv
+    if arguments.output and results:
+        file_timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        input_file_name = os.path.splitext(os.path.basename(arguments.input))[0]
+        csv_filename = f"{input_file_name}_{file_timestamp}.csv"
+        export_to_csv(arguments.output, csv_filename, results)
 
 if __name__ == "__main__":
     main()
