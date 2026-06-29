@@ -1,7 +1,7 @@
 import string
 import statistics
 import argparse
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser(description="Tokopedia marketplace scraper using Playwright.")
 
