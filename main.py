@@ -5,7 +5,7 @@ from playwright.sync_api import expect, sync_playwright
 parser = argparse.ArgumentParser(description="Tokopedia marketplace scraper using Playwright.")
 
 parser.add_argument("input", type=str, help="Path to the text file containing keywords.")
-parser.add_argument("--block-keyword", type=str, help="Path to a text file containing blocked keywords.")
+parser.add_argument("--block-keywords", type=str, help="Path to a text file containing blocked keywords.")
 parser.add_argument("--output", type=str, help="Path (not file) for exporting the scraped data.")
 arguments = parser.parse_args()
 
@@ -15,16 +15,18 @@ scraped_data = {}
 print("Search Keywords: ")
 with open(arguments.input) as input_file:
     for i, keyword in enumerate(input_file):
+        keyword = keyword.strip()
         search_keywords.append(keyword)
         scraped_data[keyword] = []
-        print(f"{i+1}. {keyword}", end="")
+        print(f"{i+1}. {keyword}")
 print("\n")
 
 blocked_keywords = []
-if arguments.block_keyword:
+if arguments.block_keywords:
     print("Blocked Keywords: ")
-    with open(arguments.block_keyword) as blocked_keyword_file:
+    with open(arguments.block_keywords) as blocked_keyword_file:
         for keyword in blocked_keyword_file:
+            keyword = keyword.strip()
             blocked_keywords.append(keyword)
             print(keyword, end=", ")
     print("\n")
@@ -44,7 +46,7 @@ with sync_playwright() as p:
     
     for keyword in search_keywords:
         current_search_url = f"{base_url}/search?q={convert_to_search_query(keyword)}"
-        print(f"Searching for {current_search_url.strip()}")
+        print(f"Searching for {keyword}")
         page.goto(current_search_url)
 
         page.locator("div[data-ssr=\"resultHeaderSRPSSR\"]") # wait until results are ready
@@ -65,7 +67,10 @@ with sync_playwright() as p:
             location = info.locator("span.flip").last.text_content()
             
             # print(title, price, store, location, "\n")
-            if not (title and price) or (title in blocked_keywords): continue
+            if not (title and price): continue
+            if title in blocked_keywords:
+                print(f"   Skipping listing {title.strip}")
+                continue
             scraped_data[keyword].append({
                 "title": title,
                 "price": price,
