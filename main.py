@@ -70,6 +70,7 @@ def main():
 
     parser.add_argument("input", type=str, help="Path to the text file containing keywords.")
     parser.add_argument("--block-keywords", type=str, help="Path to a text file containing blocked keywords.")
+    parser.add_argument("--headed", action="store_true", help="Run the browser with the graphical user interface (GUI) visible.")
     parser.add_argument("--output", "-o", type=str, help="Path (not file) for exporting the scraped data.")
     arguments = parser.parse_args()
 
@@ -97,7 +98,7 @@ def main():
         print("\n")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(headless=not arguments.headed)
         page = browser.new_page()
         page.set_extra_http_headers({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
         base_url = "https://www.tokopedia.com"
