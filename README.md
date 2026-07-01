@@ -13,8 +13,14 @@ A command-line tool made using Python that scrapes product listings from Tokoped
 - Python 3.10+
 - Google Chrome installed
 - Dependencies:
-```
+```bash
 pip install playwright
+```
+
+For the visualizer (`visualizer.py`):
+
+```bash
+pip install matplotlib pandas
 ```
 
 ## Usage
@@ -31,7 +37,7 @@ python tokopedia_scraper.py <keywords_file> [options]
 | `--headed` | Run browser with GUI visible (useful for debugging) |
 | `--output`, `-o` | Directory path to save the output CSV file |
 
-### Examples
+## Examples
 
 Basic search:
 ```bash
@@ -48,7 +54,7 @@ With visible browser:
 python tokopedia_scraper.py AM4CustomPC.txt --block-keywords blockedKeywordsPC.txt --headed -o ./results
 ```
  
-## Example Input File
+### Example Input File
  
 **`AM4CustomPC.txt`** - one search keyword per line:
 ```
@@ -72,7 +78,7 @@ Build
 
 > Blocked keyword matching is boundary-sensitive, meaning 'PC' won't match 'PCIe'.
 
-## Example Output
+### Example Output
 Printed to terminal per keyword, e.g.:
 ```
 Searching for mechanical keyboard
@@ -99,6 +105,23 @@ CSV columns:
 | Cleaned Average | Mean price of cleaned results |
 
 > The output CSV filename appends a timestamp to the input name. Example: an `--input` of `KeyboardsKeyword` yields `KeyboardsKeyword_<timestamp>.csv`.
+
+## Visualizer
+
+`visualizer.py` reads all CSVs matching a given prefix and plots median price trends over time.
+ 
+```bash
+python visualizer.py <input_prefix> [options]
+```
+
+### Arguments
+ 
+| Argument | Description |
+|---|---|
+| `input` | Path prefix for CSV files to visualize (e.g. `output/AM4CustomPC`). Matches all files of the form `<prefix>_<timestamp>.csv` in the same directory. |
+| `--total` | Add a total price line (sum of all keyword medians) to the chart |
+| `--save`, `-s` | Save the figure as a `.png` to the same directory as the input CSVs |
+| `--interval` | Interval between date labels on the x-axis (default: `1`) |
 
 ## How Outlier Filtering Works
  
