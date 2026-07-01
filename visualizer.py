@@ -64,7 +64,11 @@ def main():
 
     for keyword in data:
         if keyword != "Total Price":
-            ax.plot(days, data[keyword], marker='o', label=keyword)
+            try:
+                ax.plot(days, data[keyword], marker='o', label=keyword)
+            except ValueError as e:
+                print(f"This script currently only supports 1 csv file per day.\nValueError: {e}")
+                return
 
     if arguments.total:
         ax.plot(days, data["Total Price"], marker='o', label="Total Price")
