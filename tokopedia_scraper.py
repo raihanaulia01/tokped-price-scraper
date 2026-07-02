@@ -122,7 +122,14 @@ def main():
                     page.mouse.wheel(0, 500)
             except Exception as e:
                 print(f"   Request failed for {keyword}: {e}")
-                page.wait_for_timeout(2000)
+                results.append({
+                    "keyword": keyword,
+                    "total_found": 0,
+                    "outliers_count": 0,
+                    "cleaned_count": 0,
+                    "cleaned_median": None,
+                    "cleaned_mean": None
+                })
                 continue
 
             listing_cards = page.locator('div[data-testid="divSRPContentProducts"] a')
@@ -151,9 +158,12 @@ def main():
                 })
 
             # clean using iqr
+            total_found, outlier_count, cleaned_count, cleaned_median, cleaned_mean = 0, 0, 0, None, None
             if scraped_data[keyword]:
                 prices = [format_price(item["price"]) for item in scraped_data[keyword]]
                 cleaned_prices, outlier_count = filter_prices_by_iqr(prices)
+                total_found = len(prices)
+                cleaned_count = len(cleaned_prices)
 
                 if cleaned_prices: 
                     cleaned_mean = round(statistics.mean(cleaned_prices))
@@ -161,18 +171,19 @@ def main():
                     print(f"   Outliers Count: {outlier_count}")
                     print(f"   Cleaned mean  : Rp{cleaned_mean:,}")
                     print(f"   Cleaned median: Rp{cleaned_median:,}")
-                    results.append({
-                        "keyword": keyword,
-                        "total_found": len(prices),
-                        "outliers_count": outlier_count,
-                        "cleaned_count": len(cleaned_prices),
-                        "cleaned_median": cleaned_median,
-                        "cleaned_mean": cleaned_mean
-                    })
                 else:
                     print(f"   Error: IQR Filtering cleared all data points.")
             else:
                 print("   No valid listings retained for calculation.")
+
+            results.append({
+                "keyword": keyword,
+                "total_found": total_found,
+                "outliers_count": outlier_count,
+                "cleaned_count": cleaned_count,
+                "cleaned_median": cleaned_median,
+                "cleaned_mean": cleaned_mean
+            })
             print("")
             page.wait_for_timeout(750)
 
